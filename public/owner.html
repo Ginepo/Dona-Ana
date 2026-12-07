@@ -11,10 +11,16 @@
     input, button { min-height: 44px; box-sizing: border-box; font: inherit; }
     input { display: block; width: 100%; max-width: 22rem; padding: .5rem; margin: .25rem 0 .75rem; }
     button { border: 0; border-radius: .5rem; padding: .5rem 1rem; background: #713526; color: white; cursor: pointer; }
+    .calendar-controls { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; text-align: center; }
+    .calendar-grid button { padding: .25rem 0; background: white; color: #713526; border: 1px solid #dcc5b8; }
+    .calendar-grid button[aria-pressed="true"] { background: #713526; color: white; }
+    .calendar-grid small { display: block; }
     article { padding: 1rem; margin: .75rem 0; border-radius: .75rem; background: white; }
     article h3, article p { margin: 0 0 .5rem; }
   </style>
   <script src="/owner-menu.js" defer></script>
+  <script src="/owner-calendar.js" defer></script>
   <script src="/owner.js" defer></script>
 </head>
 <body>
@@ -48,6 +54,18 @@
       <h2>Pedidos</h2>
       <label>Buscar por nombre, teléfono o número <input id="order-search" type="search"></label>
       <label>Fecha de recogida <input id="order-date" type="date"></label>
+      <section aria-labelledby="calendar-heading">
+        <h3 id="calendar-heading">Calendario de recogidas</h3>
+        <div class="calendar-controls">
+          <button id="calendar-previous" type="button" aria-label="Mes anterior">‹</button>
+          <strong id="calendar-month" aria-live="polite"></strong>
+          <button id="calendar-next" type="button" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="calendar-grid" aria-hidden="true">
+          <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+        </div>
+        <div id="calendar-days" class="calendar-grid"></div>
+      </section>
       <p id="prep-summary" aria-live="polite"></p>
       <div id="pending-orders"></div>
     </section>

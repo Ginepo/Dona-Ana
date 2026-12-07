@@ -13,6 +13,7 @@ const nextStatuses = {
   pending: ['preparing', 'cancelled'], preparing: ['ready', 'cancelled'], ready: ['collected']
 };
 let orders = [];
+const calendar = createPickupCalendar(pickupDate);
 const logoutButton = document.querySelector('#logout');
 const dollars = new Intl.NumberFormat('es-US', { style: 'currency', currency: 'USD' });
 
@@ -43,6 +44,7 @@ async function loadOrders() {
 }
 
 function renderOrders() {
+  calendar.setOrders(orders);
   const query = search.value.trim().toLowerCase();
   const digits = query.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   const datedOrders = orders.filter((order) => !pickupDate.value || order.pickup_date === pickupDate.value);

@@ -21,7 +21,7 @@ can manage the menu, find orders, and organize preparation by pickup date.
   information and a pickup time. Keep the private order link from the confirmation
   to check progress.
 - Owner: Sign in to manage dishes, find orders by name, phone, or order number,
-  and filter by pickup date. The preparation totals count items in pending and
+  and choose a pickup date from the monthly calendar or date field. The preparation totals count items in pending and
   preparing orders. Mark an order preparing, ready, or collected as it moves
   through the kitchen. Cancel pending or preparing orders to return their units
   to availability. Photos can be JPG, PNG, or WebP up to 4 MB.
@@ -55,8 +55,7 @@ restoration, malformed JSON, and the health endpoint.
 
 For a manual smoke test, use a separate local data directory and submit an
 order with fictional contact details. Open its private link, look up the order
-in the owner panel, change its status, and refresh the private link. Filter by
-pickup date and compare the preparation total against pending and preparing
+in the owner panel, change its status, and refresh the private link. Navigate the pickup calendar, select a date, and compare the preparation total against pending and preparing
 orders.
 
 ## Deployment and CI/CD
@@ -100,7 +99,7 @@ acknowledges the request. Render reports when the deployment is live.
 ## MVP limitations
 
 The app uses demo pickup hours and records unpaid pickup orders. Online payments
-and a month-grid pickup calendar are outside the current implementation. Use
+are outside the current implementation. Use
 fictional customer information in the public demo.
 
 ## Live demo
