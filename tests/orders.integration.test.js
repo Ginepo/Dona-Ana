@@ -63,6 +63,8 @@ test('orders are private, obey capacity, and cancel without charging inventory t
   const authorization = { Authorization: `Bearer ${created.data.statusToken}` };
   const status = await request('/api/order-status', { headers: authorization });
   expect(status).toMatchObject({ code: 200, data: { status: 'pending', orderNumber: created.data.orderNumber } });
+  expect(status.data.items).toEqual([{ name: product.name, quantity: 1, priceCents: product.price_cents }]);
+  expect(status.data.totalCents).toBe(product.price_cents);
   expect(status.data).not.toHaveProperty('phone');
   expect((await request('/api/order-status')).code).toBe(404);
 

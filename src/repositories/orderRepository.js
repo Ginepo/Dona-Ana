@@ -114,6 +114,13 @@ function createOrder(order, isOpenDate) {
 
 const findStatus = db.prepare('SELECT id, status, total_cents, pickup_date, pickup_time FROM orders WHERE status_token = ?');
 
+const findStatusItems = db.prepare(`
+  SELECT product_name AS name, quantity, price_cents AS priceCents
+  FROM order_items
+  WHERE order_id = ?
+  ORDER BY product_id
+`);
+
 function findOrderStatus(token) {
   const order = findStatus.get(token);
   if (!order) return null;
@@ -122,7 +129,8 @@ function findOrderStatus(token) {
     status: order.status,
     totalCents: order.total_cents,
     pickupDate: order.pickup_date,
-    pickupTime: order.pickup_time
+    pickupTime: order.pickup_time,
+    items: findStatusItems.all(order.id)
   };
 }
 
