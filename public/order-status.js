@@ -1,30 +1,58 @@
-const result = document.querySelector('#status-result');
+const message = document.querySelector('#status-message');
+const details = document.querySelector('#order-details');
 const refresh = document.querySelector('#refresh-status');
+const number = document.querySelector('#order-number');
+const state = document.querySelector('#order-state');
+const pickupDate = document.querySelector('#order-date');
+const pickupTime = document.querySelector('#order-time');
+
 const statuses = {
-  pending: 'Pendiente', preparing: 'En preparación', ready: 'Listo',
-  collected: 'Recogido', cancelled: 'Cancelado'
+  pending: 'Pendiente',
+  preparing: 'En preparación',
+  ready: 'Listo para recoger',
+  collected: 'Recogido',
+  cancelled: 'Cancelado'
 };
+const dateFormat = new Intl.DateTimeFormat('es-US', { dateStyle: 'full', timeZone: 'UTC' });
+const timeFormat = new Intl.DateTimeFormat('es-US', { timeStyle: 'short', timeZone: 'UTC' });
 
 async function loadStatus() {
   const token = location.hash.slice(1);
   if (!/^[a-f0-9]{64}$/.test(token)) {
-    result.textContent = 'Abre el enlace privado que recibiste al enviar el pedido.';
-    refresh.disabled = true;
+    message.textContent = 'Abre el enlace privado que recibiste al enviar tu pedido.';
+    refresh.hidden = true;
     return;
   }
 
   refresh.disabled = true;
-  result.textContent = 'Cargando pedido…';
+  message.hidden = false;
+  message.textContent = 'Cargando pedido…';
   try {
     const response = await fetch('/api/order-status', {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store'
     });
+    if (response.status === 404) {
+      details.hidden = true;
+      message.textContent = 'No encontramos el pedido. Revisa que hayas abierto el enlace completo.';
+      return;
+    }
+    if (!response.ok) throw new Error('Order status unavailable');
     const order = await response.json();
-    if (!response.ok) throw new Error(order.error);
-    result.textContent = `${order.orderNumber} · ${statuses[order.status]} · Recogida: ${order.pickupDate} a las ${order.pickupTime}`;
-  } catch (error) {
-    result.textContent = error.message || 'No se pudo cargar el pedido.';
+    const pickup = new Date(`${order.pickupDate}T${order.pickupTime}:00Z`);
+    number.textContent = order.orderNumber;
+    state.textContent = statuses[order.status] || 'Estado no disponible';
+    state.dataset.state = order.status;
+    pickupDate.textContent = dateFormat.format(pickup);
+    pickupDate.dateTime = `${order.pickupDate}T${order.pickupTime}`;
+    pickupTime.textContent = timeFormat.format(pickup);
+    details.hidden = false;
+    message.textContent = 'Estado actualizado.';
+    message.hidden = true;
+  } catch {
+    message.textContent = details.hidden
+      ? 'No pudimos cargar tu pedido. Intenta actualizar de nuevo.'
+      : 'No pudimos actualizar el estado. Estos son los últimos datos disponibles.';
   } finally {
     refresh.disabled = false;
   }
