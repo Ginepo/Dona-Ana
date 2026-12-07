@@ -1,4 +1,4 @@
-﻿const { randomBytes } = require('node:crypto');
+const { randomBytes } = require('node:crypto');
 const { db, listMenu } = require('./menuRepository');
 const { quoteCart } = require('../services/cartService');
 
@@ -30,6 +30,13 @@ const findRequest = db.prepare(`
   SELECT id, request_details, status_token, status, total_cents
   FROM orders WHERE request_id = ?
 `);
+const countActiveOrders = db.prepare(
+  "SELECT COUNT(*) AS total FROM orders WHERE pickup_date = ? AND status <> 'cancelled'"
+);
+const dailyOrderLimit = Number(process.env.DAILY_ORDER_LIMIT ?? 0);
+if (!Number.isSafeInteger(dailyOrderLimit) || dailyOrderLimit < 0) {
+  throw new Error('DAILY_ORDER_LIMIT must be a non-negative integer.');
+}
 const insertOrder = db.prepare(`
   INSERT INTO orders
     (request_id, request_details, status_token, customer_name, phone,
@@ -70,6 +77,8 @@ function createOrder(order, isOpenDate) {
         : { code: 409, data: { error: 'Ese intento ya se usó para otro pedido.' } };
     } else if (!isOpenDate) {
       result = { code: 400, data: { error: 'Elige una fecha de recogida abierta.' } };
+    } else if (dailyOrderLimit && countActiveOrders.get(order.pickupDate).total >= dailyOrderLimit) {
+      result = { code: 409, data: { error: 'La fecha alcanzó el límite de pedidos.' } };
     } else {
       const quote = quoteCart(listMenu(order.pickupDate), order.items);
       if (quote.error) {
@@ -103,4 +112,18 @@ function createOrder(order, isOpenDate) {
   }
 }
 
-module.exports = { createOrder };
+const findStatus = db.prepare('SELECT id, status, total_cents, pickup_date, pickup_time FROM orders WHERE status_token = ?');
+
+function findOrderStatus(token) {
+  const order = findStatus.get(token);
+  if (!order) return null;
+  return {
+    orderNumber: `DA-${order.id}`,
+    status: order.status,
+    totalCents: order.total_cents,
+    pickupDate: order.pickup_date,
+    pickupTime: order.pickup_time
+  };
+}
+
+module.exports = { createOrder, findOrderStatus };

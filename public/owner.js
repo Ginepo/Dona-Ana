@@ -1,12 +1,25 @@
-﻿const loginForm = document.querySelector('#login');
+const loginForm = document.querySelector('#login');
 const dashboard = document.querySelector('#dashboard');
 const ownerStatus = document.querySelector('#owner-status');
 const ordersList = document.querySelector('#pending-orders');
+const search = document.querySelector('#order-search');
+const pickupDate = document.querySelector('#order-date');
+const summary = document.querySelector('#prep-summary');
+const statuses = {
+  pending: 'Pendiente', preparing: 'En preparación', ready: 'Listo',
+  collected: 'Recogido', cancelled: 'Cancelado'
+};
+const nextStatuses = {
+  pending: ['preparing', 'cancelled'], preparing: ['ready', 'cancelled'], ready: ['collected']
+};
+let orders = [];
 const logoutButton = document.querySelector('#logout');
 const dollars = new Intl.NumberFormat('es-US', { style: 'currency', currency: 'USD' });
 
 function showSignedOut(message = '') {
+  orders = [];
   ordersList.replaceChildren();
+  summary.textContent = '';
   dashboard.hidden = true;
   ownerMenuEditor.clear();
   loginForm.hidden = false;
@@ -14,26 +27,45 @@ function showSignedOut(message = '') {
 }
 
 async function loadOrders() {
-  const response = await fetch('/api/owner/orders', { cache: 'no-store' });
+  const response = await fetch('/api/owner/order-history', { cache: 'no-store' });
   if (response.status === 401) {
     showSignedOut('Inicia sesión para ver los pedidos.');
     return;
   }
   if (!response.ok) throw new Error('No se pudieron cargar los pedidos.');
 
-  const orders = await response.json();
+  orders = await response.json();
   loginForm.hidden = true;
   dashboard.hidden = false;
   ownerMenuEditor.refresh();
   ownerStatus.textContent = '';
+  renderOrders();
+}
+
+function renderOrders() {
+  const query = search.value.trim().toLowerCase();
+  const digits = query.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  const datedOrders = orders.filter((order) => !pickupDate.value || order.pickup_date === pickupDate.value);
+  const matches = datedOrders.filter((order) => order.customer_name.toLowerCase().includes(query) ||
+    `da-${order.id}`.includes(query) || (/^[+\d().\s-]+$/.test(query) && digits && order.phone.includes(digits)));
+  const totals = new Map();
+  for (const order of datedOrders) {
+    if (!pickupDate.value || !['pending', 'preparing'].includes(order.status)) continue;
+    for (const item of order.items) {
+      totals.set(item.product_name, (totals.get(item.product_name) || 0) + item.quantity);
+    }
+  }
+  summary.textContent = pickupDate.value
+    ? `Por preparar: ${[...totals].map(([name, quantity]) => `${quantity} × ${name}`).join(', ') || 'ningún plato'}`
+    : 'Selecciona una fecha para ver los totales de preparación.';
   ordersList.replaceChildren();
 
-  if (orders.length === 0) {
-    ordersList.textContent = 'No hay pedidos pendientes.';
+  if (matches.length === 0) {
+    ordersList.textContent = 'No hay pedidos que coincidan.';
     return;
   }
 
-  for (const order of orders) {
+  for (const order of matches) {
     const card = document.createElement('article');
     const title = document.createElement('h3');
     const customer = document.createElement('p');
@@ -44,10 +76,46 @@ async function loadOrders() {
     customer.textContent = `${order.customer_name} · ${order.phone}`;
     pickup.textContent = `Recogida: ${order.pickup_date} a las ${order.pickup_time}`;
     items.textContent = order.items.map((item) => `${item.quantity} × ${item.product_name}`).join(', ');
-    card.append(title, customer, pickup, items);
+    const status = document.createElement('p');
+    status.textContent = statuses[order.status] || order.status;
+    card.append(title, customer, pickup, items, status);
+    for (const next of nextStatuses[order.status] || []) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = next === 'cancelled' ? 'Cancelar pedido' : `Marcar como ${statuses[next].toLowerCase()}`;
+      button.addEventListener('click', () => changeStatus(order.id, next, card));
+      card.append(button);
+    }
     ordersList.append(card);
   }
 }
+
+async function changeStatus(id, status, card) {
+  if (status === 'cancelled' && !window.confirm(`¿Cancelar el pedido DA-${id}?`)) return;
+  const buttons = card.querySelectorAll('button');
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    const response = await fetch(`/api/owner/orders/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    if (response.status === 401) return showSignedOut('Inicia sesión para actualizar pedidos.');
+    if (response.status === 409) {
+      await loadOrders();
+      throw new Error('El pedido cambió de estado. Revisa la lista actualizada.');
+    }
+    if (!response.ok) throw new Error('No se pudo actualizar el pedido.');
+    await loadOrders();
+  } catch (error) {
+    ownerStatus.textContent = error.message;
+  } finally {
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+search.addEventListener('input', renderOrders);
+pickupDate.addEventListener('change', renderOrders);
 
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
