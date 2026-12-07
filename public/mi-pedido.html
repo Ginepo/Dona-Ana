@@ -6,14 +6,33 @@
   <meta name="referrer" content="no-referrer">
   <title>Mi pedido | Doña Ana</title>
   <link rel="stylesheet" href="/storefront.css">
+  <link rel="stylesheet" href="/order-status.css">
   <script src="/order-status.js" defer></script>
 </head>
-<body>
-  <main>
-    <a href="/">Volver al menú</a>
-    <h1>Mi pedido</h1>
-    <p id="status-result" role="status"></p>
-    <button type="button" id="refresh-status">Actualizar estado</button>
+<body class="order-page">
+  <main class="order-layout">
+    <a class="order-back" href="/">← Volver al menú</a>
+    <section class="order-card" aria-labelledby="order-title">
+      <h1 id="order-title">Mi pedido</h1>
+      <p id="status-message" role="status">Cargando pedido…</p>
+      <div id="order-details" hidden>
+        <dl>
+          <div>
+            <dt>Número de pedido</dt>
+            <dd id="order-number"></dd>
+          </div>
+          <div>
+            <dt>Estado</dt>
+            <dd id="order-state" class="order-state"></dd>
+          </div>
+          <div>
+            <dt>Recogida</dt>
+            <dd><time id="order-date"></time><span id="order-time"></span></dd>
+          </div>
+        </dl>
+      </div>
+      <button type="button" id="refresh-status">Actualizar estado</button>
+    </section>
   </main>
 </body>
 </html>
