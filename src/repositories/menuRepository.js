@@ -1,4 +1,4 @@
-﻿const { mkdirSync } = require('node:fs');
+const { mkdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
@@ -52,6 +52,32 @@ const initializeAvailability = db.prepare(`
 const productColumns = db.prepare('PRAGMA table_info(products)').all();
 if (!productColumns.some((column) => column.name === 'photo_jpeg')) {
   db.exec('ALTER TABLE products ADD COLUMN photo_jpeg BLOB');
+}
+
+// Apply the menu addition once per database so owner edits and archives survive restarts.
+if (db.prepare('PRAGMA user_version').get().user_version < 1) {
+  const additions = [
+    ['Pastel de cumpleaños', 'Postres', 'Pastel casero decorado para celebrar cumpleaños.', 3500, 'pastel-de-cumpleanos.jpg'],
+    ['Quipe dominicano de carne', 'Pastelitos', 'Quipe de trigo relleno de carne sazonada.', 250, 'quipe-dominicano.jpg']
+  ];
+  const addProduct = db.prepare(`
+    INSERT INTO products (name, category, description, price_cents, available_units, photo_jpeg)
+    SELECT ?, ?, ?, ?, 1, ?
+    WHERE NOT EXISTS (SELECT 1 FROM products WHERE name = ? COLLATE NOCASE)
+  `);
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const [name, category, description, price, filename] of additions) {
+      const photo = readFileSync(path.join(__dirname, '../images', filename));
+      addProduct.run(name, category, description, price, photo, name);
+    }
+    db.exec('PRAGMA user_version = 1');
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 const listProducts = db.prepare(`
