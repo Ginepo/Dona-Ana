@@ -4,6 +4,9 @@ const refresh = document.querySelector('#refresh-status');
 const number = document.querySelector('#order-number');
 const state = document.querySelector('#order-state');
 const pickupDate = document.querySelector('#order-date');
+const items = document.querySelector('#order-items');
+const total = document.querySelector('#order-total');
+const currency = new Intl.NumberFormat('es-US', { style: 'currency', currency: 'USD' });
 const pickupTime = document.querySelector('#order-time');
 
 const statuses = {
@@ -46,6 +49,21 @@ async function loadStatus() {
     pickupDate.textContent = dateFormat.format(pickup);
     pickupDate.dateTime = `${order.pickupDate}T${order.pickupTime}`;
     pickupTime.textContent = timeFormat.format(pickup);
+    items.replaceChildren(...order.items.map((item) => {
+      const row = document.createElement('li');
+      const text = document.createElement('span');
+      const price = document.createElement('strong');
+      text.textContent = `${item.quantity} × ${item.name}`;
+      if (item.quantity > 1) {
+        const unitPrice = document.createElement('small');
+        unitPrice.textContent = `${currency.format(item.priceCents / 100)} c/u`;
+        text.append(unitPrice);
+      }
+      price.textContent = currency.format(item.quantity * item.priceCents / 100);
+      row.append(text, price);
+      return row;
+    }));
+    total.textContent = currency.format(order.totalCents / 100);
     details.hidden = false;
     message.textContent = 'Estado actualizado.';
     message.hidden = true;

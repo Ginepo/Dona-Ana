@@ -98,3 +98,47 @@
   outline: 2px solid var(--terracotta);
   outline-offset: 4px;
 }
+
+.order-receipt {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--cream);
+}
+
+.order-receipt h2 {
+  margin: 0 0 .5rem;
+  font-size: 1.35rem;
+}
+
+.order-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-items li,
+.order-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .75rem;
+  padding: .55rem 0;
+}
+
+.order-items li > strong,
+#order-total {
+  white-space: nowrap;
+}
+
+.order-items small {
+  display: block;
+  color: #63534b;
+}
+
+.order-total {
+  margin: .5rem 0 0;
+  padding-bottom: 0;
+  border-top: 1px solid var(--border);
+}
