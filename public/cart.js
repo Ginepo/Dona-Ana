@@ -1,4 +1,4 @@
-﻿const cart = (() => {
+const cart = (() => {
   const cartsByDate = new Map();
   const list = document.querySelector('#cart-items');
   const cartStatus = document.querySelector('#cart-status');
@@ -208,6 +208,10 @@
       lastAttempt = undefined;
       orderForm.reset();
       orderStatus.textContent = `Pedido ${order.orderNumber} recibido. Estado: pendiente.`;
+      const statusLink = document.createElement('a');
+      statusLink.href = `/mi-pedido.html#${order.statusToken}`;
+      statusLink.textContent = 'Ver y guardar el enlace privado de mi pedido';
+      orderStatus.append(' ', statusLink);
       refreshMenu = true;
       render();
     } catch {

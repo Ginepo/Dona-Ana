@@ -1,5 +1,5 @@
-﻿const { getPickupDates } = require('./menuController');
-const { createOrder } = require('../repositories/orderRepository');
+const { getPickupDates } = require('./menuController');
+const { createOrder, findOrderStatus } = require('../repositories/orderRepository');
 
 const pickupTimes = ['12:00', '14:00', '16:00'];
 
@@ -37,4 +37,12 @@ function postOrder(req, res) {
   return res.status(result.code).json(result.data);
 }
 
-module.exports = { getPickupTimes, postOrder };
+function getOrderStatus(req, res) {
+  res.set('Cache-Control', 'no-store');
+  const token = req.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  const order = token && findOrderStatus(token);
+  if (!order) return res.status(404).json({ error: 'No se encontró el pedido.' });
+  return res.json(order);
+}
+
+module.exports = { getPickupTimes, postOrder, getOrderStatus };
